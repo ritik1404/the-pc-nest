@@ -35,7 +35,7 @@ function drawItems(){let arr=menu.map((x,i)=>[x,i]).filter(([x])=>cat==='All'||x
   const total=items.reduce((s,x)=>s+x.price*x.qty,0);
   const lines=items.map(x=>`• ${x.name} × ${x.qty} = ₹${x.price*x.qty}`).join('\n');
   const message=`नया Order – आहार\nOrder ID: ${id}\n\nCustomer: ${name}\nMobile: ${phone}\nTable / Pickup: ${$('address').value.trim()||'Not specified'}\n\n${lines}\n\nTotal: ₹${total}\nPayment: ${$('payment').value}\nNotes: ${$('notes').value.trim()||'None'}`;
-  const url='https://wa.me/919784397345?text='+encodeURIComponent(message);
+  const url='https://wa.me/919772473753?text='+encodeURIComponent(message);
   $('whatsapp').href=url;
   $('whatsapp').style.display='block';
   window.open(url,'_blank');
