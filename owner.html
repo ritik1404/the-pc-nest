@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nest Orders</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#10241d"><style>
+body{margin:0;background:#0c0f14;color:#f4f4f4;font:15px system-ui,sans-serif}header{position:sticky;top:0;background:#10241d;padding:14px;border-bottom:2px solid #d9a441}h1{font-size:19px;margin:0 0 10px;color:#ffd51c}main{padding:12px;max-width:640px;margin:auto}button,.act,input{font:600 14px system-ui;border-radius:10px;border:1px solid #ffffff30;padding:10px 14px;background:#1b202b;color:#fff;text-decoration:none}button.on{background:#ffd51c;color:#111}.row{display:flex;gap:8px;flex-wrap:wrap}article{background:#151a23;border:1px solid #2a3140;border-radius:14px;padding:14px;margin-bottom:12px}article.new{border-color:#ffd51c;box-shadow:0 0 0 2px #ffd51c44}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6}#state{font-size:12px;color:#9aa3b2;margin-top:8px}[hidden]{display:none!important}</style></head><body>
+<header><h1>Nest Orders</h1><div class="row" id="tabs" hidden><button class="on" data-f="all">All</button><button data-f="order">🍜 Food</button><button data-f="booking">🎮 Gaming</button><button id="alerts">🔔 Enable alerts</button><button id="out">Logout</button></div><div id="state"></div></header>
+<main><div id="login" class="row"><input id="pin" type="password" placeholder="Owner PIN"><button id="go">Login</button></div><div id="list"></div></main>
+<script>
+const $=i=>document.getElementById(i);let pin=localStorage.getItem('pin')||'',data=[],filter='all',seen=null,audio,timer,shown='',busy=false;
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+async function api(opt={}){const r=await fetch('/api/owner',{...opt,headers:{'x-pin':pin}}),d=await r.json();if(!r.ok){const e=Error(d.error);e.code=r.status;throw e}return d}
+function beep(){navigator.vibrate&&navigator.vibrate([300,100,300]);if(!audio)return;[0,.25,.5].forEach(t=>{const o=audio.createOscillator();o.frequency.value=900;o.connect(audio.destination);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.15)})}
+async function load(){clearTimeout(timer);if(!pin||busy)return;busy=true;try{data=await api();localStorage.setItem('pin',pin);$('login').hidden=true;$('tabs').hidden=false;
+ const fresh=seen?data.filter(e=>!seen.has(e.id)):[];seen=new Set(data.map(e=>e.id));$('state').textContent='Connected · '+new Date().toLocaleTimeString();draw();
+ if(fresh.length){beep();if(window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker){const r=await navigator.serviceWorker.ready;fresh.forEach(e=>r.showNotification(e.type==='order'?'New food order':'New gaming booking',{body:e.customerName+' · ₹'+e.total,tag:e.id,icon:'icon-192.png'}))}}}
+ catch(e){$('state').textContent=e.code?e.message:'No connection, retrying…';if(e.code===401){logout('Wrong PIN')}}
+ busy=false;if(pin)timer=setTimeout(load,4000)}
+function el(tag,txt,cls){const n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n}
+function draw(){const items=data.filter(e=>filter==='all'||e.type===filter),key=filter+JSON.stringify(items);if(key===shown)return;shown=key;
+ $('list').replaceChildren(...(items.length?items.map(e=>{const a=el('article','',e.status),d=e.phone.replace(/\D/g,''),row=el('div','','row');
+  a.append(el('b',(e.type==='order'?'🍜 Food order ':'🎮 Gaming booking ')+e.id+' · '+e.status.toUpperCase()));
+  a.append(el('pre',[e.customerName+' · '+e.phone,...(e.type==='order'?[...e.items.map(i=>i.qty+' × '+i.name+'  ₹'+i.qty*i.price),'Table/Pickup: '+(e.address||'-'),'Payment: '+e.paymentMethod]:[e.game+' ('+e.platform+')',e.date+' at '+e.startTime,e.duration+' hr · '+e.players+' player(s)']),'Note: '+(e.notes||'-'),'Total: ₹'+e.total,'Received: '+new Date(e.created).toLocaleString('en-IN')].join('\n')));
+  [['accepted','✓ Accept'],['done','Done'],['rejected','Reject']].forEach(([s,l])=>{const b=el('button',l,e.status===s?'on':'');b.onclick=async()=>{try{await api({method:'POST',body:JSON.stringify({id:e.id,status:s})});load()}catch(x){$('state').textContent=x.message}};row.append(b)});
+  [['tel:'+d,'📞 Call'],['https://wa.me/'+(d.length===10?'91'+d:d),'WhatsApp']].forEach(([h,l])=>{const k=el('a',l,'act');k.href=h;row.append(k)});a.append(row);return a}):[el('p','Abhi koi order ya booking nahi hai.')]))}
+function unlock(){try{audio=audio||new AudioContext();audio.resume()}catch(e){}}
+function logout(m){pin='';seen=null;data=[];shown='';localStorage.removeItem('pin');clearTimeout(timer);$('list').replaceChildren();$('login').hidden=false;$('tabs').hidden=true;$('state').textContent=m||''}
+$('go').onclick=()=>{unlock();pin=$('pin').value.trim();load()};$('out').onclick=()=>logout();document.addEventListener('click',unlock);
+$('alerts').onclick=async()=>{unlock();beep();if(window.Notification)await Notification.requestPermission();try{await navigator.wakeLock.request('screen')}catch(e){}$('alerts').classList.add('on')};
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));draw()});
+load();
+</script></body></html>
