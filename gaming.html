@@ -73,7 +73,7 @@ function addSession(b,id){const start=startOf(b.date,b.startTime);sessions.push(
  save();sessions.forEach(s=>delete s.phase);buildSessions();$('sessions').scrollIntoView({behavior:'smooth'})}
 buildSessions();setInterval(tick,1000);document.addEventListener('visibilitychange',tick);
 $('send').onclick=()=>{
-  const MY_NUMBER='919784397345';
+  const MY_NUMBER='919772473753';
   const b={customerName:$('name').value.trim(),phone:$('phone').value,platform:$('platform').value,game:$('game').value,date:$('date').value,startTime:$('time').value,duration:$('duration').value,players:$('players').value,notes:$('notes').value};
   if(!b.customerName||b.phone.replace(/\D/g,'').length<10){$('msg').textContent='Please enter your name and a 10-digit mobile number.';return}
   if(!b.date||startOf(b.date,b.startTime)<Date.now()){$('msg').textContent='That time has passed. Please choose a later slot.';return}
