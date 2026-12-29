@@ -18,7 +18,7 @@ main{max-width:1180px;margin:auto;padding:30px 22px 70px}.hero{min-height:400px;
 #toast{position:fixed;left:50%;bottom:24px;z-index:40;width:max-content;max-width:90%;padding:15px 22px;border-radius:12px;background:var(--yellow);color:#111;font-weight:800;box-shadow:0 14px 40px #000a;transform:translate(-50%,200%);visibility:hidden;transition:.45s}#toast.show{transform:translate(-50%,0);visibility:visible}
 @media(max-width:480px){.session{flex-direction:column;text-align:center}}@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
-<header><div class="brand">THE PC NEST<small>PLAY • EAT • REPEAT</small></div><nav class="nav"><a href="#games">EXPLORE GAMES</a><a href="#booking">BOOK A SLOT</a><a class="food" href="/aahar.html">आहार FOOD CAFE ↗</a></nav></header>
+<header><div class="brand">THE PC NEST<small>PLAY • EAT • REPEAT</small></div><nav class="nav"><a href="#games">EXPLORE GAMES</a><a href="#booking">BOOK A SLOT</a><a class="food" href="aahar.html">आहार FOOD CAFE ↗</a></nav></header>
 <main>
 <section class="hero"><div class="hero-copy"><div class="eyebrow">YOUR NEXT LEVEL STARTS HERE</div><h1>PLAY <span>HARD.</span><br>STAY LEGENDARY.</h1><p>Pick your platform, choose your favourite game and reserve your gaming session. Your setup is waiting.</p><div class="hero-actions"><a class="btn" href="#booking">BOOK YOUR SLOT ↗</a><a class="btn ghost" href="#games">EXPLORE GAMES</a></div></div><div class="hero-tag">GAMING • COMMUNITY • GOOD VIBES</div></section>
 <section id="sessions" hidden aria-label="Your sessions"><h2>YOUR SESSIONS</h2><div class="sessions" id="sessionList"></div></section>
@@ -72,5 +72,15 @@ function tick(){const now=Date.now();sessions.forEach(s=>{if(!s.el)return;const 
 function addSession(b,id){const start=startOf(b.date,b.startTime);sessions.push({id,name:b.customerName,game:b.game,platform:b.platform,start,end:start+b.duration*3600000});
  save();sessions.forEach(s=>delete s.phase);buildSessions();$('sessions').scrollIntoView({behavior:'smooth'})}
 buildSessions();setInterval(tick,1000);document.addEventListener('visibilitychange',tick);
-$('send').onclick=async()=>{let b={customerName:$('name').value,phone:$('phone').value,platform:$('platform').value,game:$('game').value,date:$('date').value,startTime:$('time').value,duration:$('duration').value,players:$('players').value,rate:$('rate').value,notes:$('notes').value};if(!b.customerName.trim()||b.phone.replace(/\D/g,'').length<10){$('msg').textContent='Please enter your name and a 10-digit mobile number.';return}if(!b.date||startOf(b.date,b.startTime)<Date.now()){$('msg').textContent='That time has passed. Please choose a later slot.';return}try{audio=audio||new AudioContext();audio.resume()}catch(e){}$('send').disabled=true;$('msg').textContent='Sending…';try{let r=await fetch('/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),d=await r.json();if(!r.ok)throw Error(d.error);$('msg').textContent='Booking request sent! Reference: '+d.id+'. Cafe approval is pending.';addSession(b,d.id)}catch(e){$('msg').textContent=e.message+'. Check the server connection.'}finally{$('send').disabled=false}};
-</script></body></html>
+$('send').onclick=()=>{
+  const MY_NUMBER='919784397345';
+  const b={customerName:$('name').value.trim(),phone:$('phone').value,platform:$('platform').value,game:$('game').value,date:$('date').value,startTime:$('time').value,duration:$('duration').value,players:$('players').value,notes:$('notes').value};
+  if(!b.customerName||b.phone.replace(/\D/g,'').length<10){$('msg').textContent='Please enter your name and a 10-digit mobile number.';return}
+  if(!b.date||startOf(b.date,b.startTime)<Date.now()){$('msg').textContent='That time has passed. Please choose a later slot.';return}
+  const id='PN'+String(Date.now()).slice(-6);
+  const text=`New booking ${id}\nName: ${b.customerName}\nPhone: ${b.phone}\nGame: ${b.game} (${b.platform})\nDate: ${b.date}\nTime: ${b.startTime}\nHours: ${b.duration}\nPlayers: ${b.players}\nTotal: Rs ${$('total').textContent}\nNote: ${b.notes||'-'}`;
+  window.open('https://wa.me/'+MY_NUMBER+'?text='+encodeURIComponent(text),'_blank');
+  $('msg').textContent='WhatsApp mein Send dabayein. Reference: '+id+'. Cafe approval ke baad booking confirm hogi.';
+  try{audio=audio||new AudioContext();audio.resume()}catch(e){}
+  addSession(b,id);
+};</script></body></html>
